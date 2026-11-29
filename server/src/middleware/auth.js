@@ -1,0 +1,2 @@
+import jwt from 'jsonwebtoken';
+export function requireAdmin(req,res,next){const token=req.headers.authorization?.replace(/^Bearer\s+/i,'');if(!token)return res.status(401).json({message:'Please sign in.'});try{const payload=jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256']});if(!payload?.id)return res.status(401).json({message:'Session expired. Please sign in again.'});req.admin=payload;next();}catch{return res.status(401).json({message:'Session expired. Please sign in again.'});}}

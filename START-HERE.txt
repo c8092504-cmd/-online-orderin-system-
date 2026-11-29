@@ -1,0 +1,43 @@
+SIP TEA COMPLETE SYSTEM — START HERE
+====================================
+
+Package date: 29 November 2026
+
+SECURITY
+- The ZIP excludes server/.env, credentials, database records, uploaded runtime files and test data.
+- Copy server/.env.example to server/.env on the computer that will run SIP TEA.
+- Set MONGO_URI, a unique JWT_SECRET (at least 32 characters), ADMIN_USERNAME and your own ADMIN_PASSWORD (at least 12 characters).
+- Set WHATSAPP_NUMBER only if the WhatsApp contact/Admin follow-up features will be used. Customer orders are submitted directly to the backend.
+- Never upload server/.env or share its values.
+
+CATALOG
+- The configured local database checked for this audit contains 30 active drinks with distinct local images, categories, descriptions and positive Small/Medium/Large price values.
+- Those local price values are editable starter suggestions, not confirmed official prices. Review them in Admin before sales.
+- Stock is unset for all 30 products, which this system treats as unlimited stock.
+- A fresh database seeds 30 unavailable drafts with zero prices. Enter prices and enable drinks in Admin before making them orderable.
+- The ZIP does not include MongoDB data; existing local records stay in the configured database.
+
+SET UP AND RUN
+1. Install Node.js 20+ and run MongoDB locally or configure an Atlas connection.
+2. Copy server/.env.example to server/.env and enter your private configuration.
+3. From the project root, run: npm install
+4. Install app dependencies: npm run install:all
+5. Start backend and frontend: npm run dev
+6. Customer website: http://localhost:5173
+7. Admin login: http://localhost:5173/admin/login
+8. API health: http://localhost:5000/api/health
+
+CUSTOMER FLOW
+- Menu cards open Product Details; Add to Cart is inside the details modal.
+- Add to Cart opens the right-side cart drawer. The cart persists in this browser.
+- Checkout sends the order to the backend, which recalculates price, stock, offer and delivery fee and saves the order to MongoDB.
+- Pickup is always free. The customer sees the on-site Thank You page after a successful order; customer checkout does not hand off to WhatsApp.
+- WhatsApp remains for contact/Admin follow-up where configured.
+
+AUDIT STATUS
+- Production build passed.
+- Local MongoDB and API health passed; the live API returned 30 products.
+- All 30 referenced product image URLs returned successfully.
+- Isolated API tests covered admin auth, catalog CRUD, upload, categories, offers, delivery, pricing, stock checks, order snapshots and server-side totals. The isolated database and uploaded test file were removed.
+- Visual browser interactions, responsive screenshots and theme verification were not completed because browser control could not confirm the active Chrome page URL.
+- See FINAL-AUDIT-REPORT.md for exact passed, failed and not-tested checks.
