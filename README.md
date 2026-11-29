@@ -7,7 +7,7 @@ Full-stack SIP TEA customer ordering website and admin dashboard. Customer check
 - MongoDB local or Atlas connection string
 
 ## Setup
-1. Copy `server/.env.example` to `server/.env` and set `MONGO_URI`, a unique `JWT_SECRET` (at least 32 characters), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `WHATSAPP_NUMBER`. The server refuses to start with the example JWT secret.
+1. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI`, a unique `JWT_SECRET` (at least 32 characters), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `WHATSAPP_NUMBER`. The server refuses to start with the example JWT secret.
 2. From the project root run `npm install` then `npm run install:all`.
 3. Run `npm run dev`.
 4. Customer site: http://localhost:5173
@@ -67,7 +67,7 @@ Admin → Delivery controls delivery availability, Moto and Dhaweeye availabilit
 ## Quick start on Windows
 1. Install Node.js 20+ and start a local MongoDB service (or configure MongoDB Atlas).
 2. Double-click `START-SIP-TEA.bat` once. It creates `server/.env` from the example and stops so you can configure it.
-3. Edit `server/.env`: set a strong unique `JWT_SECRET`, an `ADMIN_PASSWORD` with at least 12 characters, your `MONGO_URI`, and the verified SIP TEA WhatsApp number in international digits.
+3. Edit `server/.env`: set a strong unique `JWT_SECRET`, an `ADMIN_PASSWORD` with at least 12 characters, your `MONGODB_URI`, and the verified SIP TEA WhatsApp number in international digits.
 4. Double-click `START-SIP-TEA.bat` again. It installs missing dependencies, starts the API and Vite development server, and opens the customer website in your default browser.
 5. Admin login: `http://localhost:5173/admin/login`.
 

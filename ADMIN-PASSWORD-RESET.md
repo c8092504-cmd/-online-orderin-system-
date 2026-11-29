@@ -2,7 +2,7 @@
 
 The API does not expose an unauthenticated password-reset endpoint. Reset an existing local admin from the server command line only.
 
-1. Open `server/.env` and set `MONGO_URI` to the database used by this installation.
+1. Open `server/.env` and set `MONGODB_URI` to the database used by this installation.
 2. Set `ADMIN_RESET_USERNAME` to the existing admin username.
 3. Set `ADMIN_RESET_PASSWORD` to a new unique password with at least 12 characters. Do not share it or commit `.env`.
 4. From the project root run:

@@ -6,7 +6,7 @@ Package date: 29 November 2026
 SECURITY
 - The ZIP excludes server/.env, credentials, database records, uploaded runtime files and test data.
 - Copy server/.env.example to server/.env on the computer that will run SIP TEA.
-- Set MONGO_URI, a unique JWT_SECRET (at least 32 characters), ADMIN_USERNAME and your own ADMIN_PASSWORD (at least 12 characters).
+- Set MONGODB_URI, a unique JWT_SECRET (at least 32 characters), ADMIN_USERNAME and your own ADMIN_PASSWORD (at least 12 characters).
 - Set WHATSAPP_NUMBER only if the WhatsApp contact/Admin follow-up features will be used. Customer orders are submitted directly to the backend.
 - Never upload server/.env or share its values.
 

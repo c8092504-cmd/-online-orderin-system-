@@ -26,7 +26,7 @@ The admin workspace has a refreshed dark chocolate sidebar, cream content area, 
 
 ## Start locally
 
-1. Copy `server/.env.example` to `server/.env` and set `MONGO_URI`, a strong `JWT_SECRET`, `ADMIN_PASSWORD`, and `WHATSAPP_NUMBER`.
+1. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI`, a strong `JWT_SECRET`, `ADMIN_PASSWORD`, and `WHATSAPP_NUMBER`.
 2. Install dependencies: `npm run install:all` from the project root.
 3. Start both apps: `npm run dev`.
 4. Open `http://localhost:5173`.

@@ -26,7 +26,7 @@ Date: 2026-11-16
 - End-to-end customer checkout and real WhatsApp handoff — not run; requires a configured MongoDB instance and verified WhatsApp business number. WhatsApp remains click-to-chat and the customer must press Send.
 
 ## Required before production
-1. Configure `server/.env` from `.env.example` with a strong unique `JWT_SECRET`, a unique `ADMIN_PASSWORD` of at least 12 characters, `MONGO_URI`, and the verified WhatsApp number in international digits.
+1. Configure `server/.env` from `.env.example` with a strong unique `JWT_SECRET`, a unique `ADMIN_PASSWORD` of at least 12 characters, `MONGODB_URI`, and the verified WhatsApp number in international digits.
 2. Install dependencies with internet access using `npm install`, then `npm run install:all`.
 3. Run `npm run build` and resolve any environment-specific build errors.
 4. Start MongoDB and the app, then test the customer and admin flows using `README.md`.
