@@ -19,7 +19,7 @@ const uploadsDir = path.resolve(__dirname, '../uploads');
 const app = express();
 const server = http.createServer(app);
 const port = Number(process.env.PORT || 5000);
-const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/sip_tea';
+const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/sip_tea';
 const configuredOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',').map(origin => origin.trim()).filter(Boolean);
 const allowedOrigins = new Set(configuredOrigins);
@@ -77,7 +77,7 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeader
 app.use('/api', (req, res, next) => {
   if (req.path === '/health') return next();
   if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ message: 'SIP TEA database is not connected yet. Check MongoDB and MONGODB_URI.' });
+    return res.status(503).json({ message: 'SIP TEA database is not connected yet. Check MongoDB and MONGO_URI.' });
   }
   next();
 });

@@ -1,16 +1,14 @@
-# Dependencies
+# Dependencies and generated build output
 node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
 
 # Local environment and credentials
 .env
 .env.*
 !.env.example
-
-# Build and test output
-dist/
-build/
-coverage/
-*.tsbuildinfo
 
 # Logs and temporary files
 *.log
@@ -21,10 +19,10 @@ pnpm-debug.log*
 *.temp
 *.swp
 
+# User-uploaded runtime files; keep the directory marker
+server/uploads/*
+!server/uploads/.gitkeep
+
 # OS metadata
 .DS_Store
 Thumbs.db
-
-# User-uploaded files (keep the directory marker)
-server/uploads/*
-!server/uploads/.gitkeep

@@ -6,7 +6,7 @@ if not exist "server\.env" (
   copy "server\.env.example" "server\.env" >nul
   echo.
   echo Created server\.env from the example.
-  echo IMPORTANT: Edit server\.env and set a unique JWT_SECRET, ADMIN_PASSWORD (12+ chars), MONGODB_URI and real WHATSAPP_NUMBER.
+  echo IMPORTANT: Edit server\.env and set a unique JWT_SECRET, ADMIN_PASSWORD (12+ chars), MONGO_URI and real WHATSAPP_NUMBER.
   echo Then run START-SIP-TEA.bat again.
   pause
   exit /b 1

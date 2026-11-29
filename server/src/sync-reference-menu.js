@@ -65,8 +65,8 @@ const slug = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').rep
 const normalized = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 async function main() {
-  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not configured in server/.env.');
-  await mongoose.connect(process.env.MONGODB_URI);
+  if (!process.env.MONGO_URI) throw new Error('MONGO_URI is not configured in server/.env.');
+  await mongoose.connect(process.env.MONGO_URI);
 
   // Ensure every reference category, including the new Matcha Series, exists.
   for (const name of [...new Set(rows.map(row => row[1]))]) {
