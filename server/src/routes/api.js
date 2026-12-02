@@ -12,7 +12,7 @@ import { Category, Product, Offer, Order, Settings, Admin } from '../models/inde
 import { requireAdmin } from '../middleware/auth.js';
 const router=Router();
 const roundMoney=(value)=>Math.round((Number(value)+Number.EPSILON)*100)/100;
-const uploadDir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../uploads');
+const uploadDir=path.resolve(process.env.UPLOAD_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../uploads'));
 fs.mkdirSync(uploadDir,{recursive:true});
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024},fileFilter:(req,file,cb)=>cb(null,['image/jpeg','image/png','image/webp'].includes(file.mimetype))});
 let io; export const attachIO=value=>{io=value}; const emit=(event,data)=>io?.(event,data);
@@ -47,7 +47,7 @@ const validateResource=(resource,payload,existing={})=>{
  }
  return null;
 };
-router.get('/health',(req,res)=>res.json({ok:true,service:'SIP TEA API',database:mongoose.connection.readyState===1?'connected':mongoose.connection.readyState===2?'connecting':'disconnected',seeded:!!global.mongoSeeded}));
+router.get('/health',(req,res)=>{const database=mongoose.connection.readyState===1?'connected':mongoose.connection.readyState===2?'connecting':'disconnected';const seeded=!!global.mongoSeeded;const ready=database==='connected'&&seeded;res.status(ready?200:503).json({ok:ready,service:'SIP TEA API',database,seeded});});
 router.post('/auth/login',loginLimiter,async(req,res)=>{const username=String(req.body?.username||'').trim(),password=String(req.body?.password||'');if(!username||!password)return res.status(400).json({message:'Enter your admin username and password.'});const admin=await Admin.findOne({username});if(!admin||!await bcrypt.compare(password,admin.passwordHash))return res.status(401).json({message:'Invalid username or password.'});const token=jwt.sign({id:admin._id,username:admin.username},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN||'7d'});res.json({token,admin:safeAdmin(admin)});});
 router.get('/auth/me',requireAdmin,async(req,res)=>{const a=await Admin.findById(req.admin.id);if(!a)return res.status(401).json({message:'Admin not found'});res.json({admin:safeAdmin(a)});});
 router.patch('/auth/profile',requireAdmin,async(req,res)=>{const body=req.body||{},allowed={};if(body.name!==undefined)allowed.name=String(body.name).trim().slice(0,100);if(body.email!==undefined)allowed.email=String(body.email).trim().slice(0,200);if(body.avatar!==undefined)allowed.avatar=String(body.avatar).slice(0,1000);const a=await Admin.findByIdAndUpdate(req.admin.id,{$set:allowed},{new:true,runValidators:true});if(!a)return res.status(404).json({message:'Admin not found.'});emit('admin:updated',safeAdmin(a));res.json({admin:safeAdmin(a)});});

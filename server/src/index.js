@@ -15,7 +15,7 @@ import api, { attachIO } from './routes/api.js';
 import { Admin, Category, Product, Settings } from './models/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir = path.resolve(__dirname, '../uploads');
+const uploadsDir = path.resolve(process.env.UPLOAD_DIR || path.resolve(__dirname, '../uploads'));
 const app = express();
 const server = http.createServer(app);
 const port = Number(process.env.PORT || 5000);
@@ -44,6 +44,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.toLowerCase().includes('replace-with')) {
   throw new Error('Set a unique JWT_SECRET of at least 32 characters in server/.env before starting SIP TEA.');
+}
+if (process.env.NODE_ENV === 'production' && !process.env.MONGO_URI) {
+  throw new Error('MONGO_URI must be configured for production.');
 }
 
 global.mongoReady = false;
@@ -76,8 +79,8 @@ app.use('/uploads', express.static(uploadsDir));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: true, legacyHeaders: false }));
 app.use('/api', (req, res, next) => {
   if (req.path === '/health') return next();
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ message: 'SIP TEA database is not connected yet. Check MongoDB and MONGO_URI.' });
+  if (mongoose.connection.readyState !== 1 || !global.mongoSeeded) {
+    return res.status(503).json({ message: 'SIP TEA database is not ready yet. Check MongoDB and MONGO_URI.' });
   }
   next();
 });
@@ -201,7 +204,7 @@ async function connectDatabase() {
     global.mongoReady = false;
     global.mongoSeeded = false;
     console.error('[MongoDB startup]', error.message);
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 || !global.mongoSeeded) {
       clearTimeout(retryTimer);
       retryTimer = setTimeout(connectDatabase, 10000);
       retryTimer.unref?.();
