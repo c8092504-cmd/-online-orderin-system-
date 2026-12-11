@@ -1,9 +1,8 @@
 import React from 'react';
 import { ArrowRight, Clock, Gift, Tag } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { API_BASE as API, API_ORIGIN } from './apiConfig';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-const API_ORIGIN = API.replace(/\/api\/?$/, '');
 const imageUrl = (src?: string) => {
   if (!src) return '';
   return src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('/images/')

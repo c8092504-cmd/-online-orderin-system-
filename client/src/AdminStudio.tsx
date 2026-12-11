@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import { API_BASE, API_ORIGIN, SOCKET_URL } from './apiConfig';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -50,9 +51,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
-const ASSET_BASE = API_BASE.replace(/\/api\/?$/, '');
+const ASSET_BASE = API_ORIGIN;
 
 const resolveImg = (src?: string) => {
   if (!src) return '';
