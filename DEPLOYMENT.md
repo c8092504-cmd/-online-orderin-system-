@@ -1,47 +1,58 @@
-# SIP TEA production deployment
+# SIP TEA free-tier deployment
 
-The customer/admin frontend is a Vite single-page app. The API is a long-running Express server with Socket.IO and locally served uploaded images. Deploy the frontend and API as separate services: Vercel for `client/`, and a persistent Node web service (the included `render.yaml` targets Render) for `server/`. This backend is not a Vercel Function: `server/src/index.js` calls `server.listen()` and runs Socket.IO, so deploying `server/` as a Vercel serverless function would not correctly host the existing application.
+The application uses a Vite customer/admin frontend, an Express + Socket.IO API, MongoDB, and local image-upload routes. The current free-tier preparation uses MongoDB Atlas M0, a Render Free web service, and Cloudinary for newly uploaded images.
 
-## Vercel frontend
+## Important free-tier limits
 
-In the Vercel project that serves `online-orderin-system11.vercel.app`:
+- Render Free services sleep after 15 minutes without traffic, can take about a minute to wake, and have an ephemeral filesystem. Render describes Free services as suitable for testing and hobby use, not production. Cloudinary is used so new image uploads survive restarts; old local `/uploads/...` files must be migrated before deploying if any exist outside this checkout.
+- Atlas M0 has a 512 MB storage limit. The existing cluster dashboard showed about 142 MB in use at the last inspection. Keep an eye on Atlas storage and connection limits.
+- Vercel Hobby is limited to personal, noncommercial use. SIP TEA is a customer ordering business, so do not use Hobby as its commercial production host. Use a free static host whose terms allow commercial websites, or obtain a permitted Vercel plan. Cloudflare Pages can host the static Vite frontend, subject to its current free limits.
+- Cloudinary Free has monthly credit limits for storage, transformations, and image bandwidth. Check usage in the Cloudinary dashboard and do not assume unlimited delivery.
 
-1. Set **Root Directory** to `client`.
-2. Select **Vite** (or keep framework auto-detection), build command `npm run build`, and output directory `dist`.
-3. Add these Production environment variables, using the real URL of the deployed backend (do not include a trailing slash):
-   - `VITE_API_URL` = `https://<your-api-host>/api`
-   - `VITE_SOCKET_URL` = `https://<your-api-host>`
-4. Redeploy after adding/changing build-time variables. `client/vercel.json` rewrites client-side routes such as `/contact` to `index.html`.
+## GitHub
 
-Do not set these variables to `localhost` in Vercel. The local `client/.env.example` is for development only.
+Repository: `https://github.com/c8092504-cmd/-online-orderin-system-`
 
-## Backend service
+Keep `server/.env` and `client/.env` out of Git. `.gitignore` excludes `.env` files; `server/.env.example` contains placeholders only. Never commit actual credentials.
 
-Create a Render Web Service from this repository using the included `render.yaml` Blueprint, or configure a service manually with **Root Directory** `server`, build command `npm ci`, start command `npm start`, and health check path `/api/health`. The included Blueprint attaches a persistent disk at `/var/data` for uploaded images; Render persistent disks require a paid service plan and incur charges when deployed. If you do not want that storage cost, choose a persistent external object-storage design before deploying; ephemeral local disk can lose uploaded files during redeploys/restarts.
+## Render backend
 
-Configure these variables in the backend service's private environment settings. Do not commit them or put their values in chat:
+The root `render.yaml` configures a Render Free Web Service with:
 
-- `MONGO_URI` — the existing MongoDB Atlas connection string and database name.
-- `JWT_SECRET` — preserve the existing value if this is the same production system; otherwise supply a unique cryptographically random value of at least 32 characters.
-- `JWT_EXPIRES_IN` — optional; defaults to `7d` when omitted.
-- `ADMIN_USERNAME`
-- `ADMIN_PASSWORD` — needed to seed the first admin only; keep the existing database/admin intact.
-- `ADMIN_NAME`
-- `ADMIN_EMAIL`
-- `WHATSAPP_NUMBER`
-- `CLIENT_ORIGIN` — exact frontend origin, currently `https://online-orderin-system11.vercel.app` (no path or trailing slash).
-- `UPLOAD_DIR` — `/var/data/uploads` when using the included disk.
-- `NODE_ENV` — `production`.
+- Root directory: `server`
+- Build command: `npm ci`
+- Start command: `npm start`
+- Health check: `/api/health`
+- No persistent disk
 
-`PORT` is assigned by the hosting service. The service health check reports ready only after MongoDB is connected and the idempotent initialization has finished. Verify MongoDB Atlas Network Access allows connections from the backend host's outbound addresses. Do not delete/reset the database.
+Set these in Render's private environment settings:
 
-`ADMIN_RESET_USERNAME` and `ADMIN_RESET_PASSWORD` are only read by the separate manual `admin:reset` utility. Do not set them for normal service startup and do not run that utility as part of deployment.
+- `NODE_ENV=production`
+- `MONGO_URI` — the Atlas URI for the existing Cluster0 and the `sip_tea` database.
+- `JWT_SECRET` — keep the established production value if one already exists; otherwise generate a long random secret locally.
+- `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_EMAIL` — use the existing admin values; do not reset the account.
+- `WHATSAPP_NUMBER` — the existing business number.
+- `CLIENT_ORIGIN` — the exact public frontend origin, without a path or trailing slash.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — obtain these from the Cloudinary console. Keep the API secret only on the backend.
+- `CLOUDINARY_FOLDER=sip-tea` (optional; this is the default).
 
-## Deploy and verify
+Render supplies `PORT`. Do not set `UPLOAD_DIR` for Render Free. New admin image uploads are sent to Cloudinary when credentials are configured. Local development continues to write uploads to `server/uploads` when Cloudinary is not configured.
 
-1. Push the reviewed code to the repository branch used by both hosting services.
-2. Create/configure the backend first and wait for `https://<your-api-host>/api/health` to return HTTP 200 with `ok: true`, `database: "connected"`, and `seeded: true`.
-3. Set the two Vercel variables to that exact backend host and redeploy the frontend.
-4. Verify the Vercel `/contact` page loads, then check `/api/health` on the backend and exercise public products/settings, admin sign-in, uploads, and a non-production test order before routing real customers.
+The existing Atlas project currently has a database user with broad `atlasAdmin` access. For an internet-facing application, use a separate least-privilege database user with `readWrite` on `sip_tea`; do not change or delete the existing user. Atlas Network Access must allow the Render service's outbound IP ranges. Obtain those ranges from the service's **Connect → Outbound** view and add only the required ranges; never use `0.0.0.0/0`.
 
-No production order, profile, or catalog data should be used for destructive QA.
+## Frontend
+
+For Vercel's existing project, the app root is `client`, build command is `npm run build`, and output directory is `dist`. The project needs these **build-time** variables once the backend URL exists:
+
+- `VITE_API_URL=https://<render-service-host>/api`
+- `VITE_SOCKET_URL=https://<render-service-host>`
+
+Do not set either variable to `localhost` in a hosted frontend. Because Vercel Hobby excludes commercial use, this Vercel configuration is suitable only for a noncommercial demo. For commercial use with a $0 hosting target, deploy the same static Vite build to an eligible free static host instead and use the same two public API URL values.
+
+## Image migration
+
+Images in `client/public` are deployed with the frontend. MongoDB records may also point to uploaded `/uploads/...` files. Before switching to Render Free, upload any surviving original files to Cloudinary and update their database image URLs to the returned secure Cloudinary URLs. The current local `server/uploads` folder contains no uploaded files (only its empty directory marker), so this checkout does not contain local upload files to migrate. Do not delete old Cloudinary assets or change database records until the corresponding images are confirmed available.
+
+## Verification
+
+After Render environment variables and Atlas access are configured, `/api/health` must return HTTP 200 with `ok: true`, `database: "connected"`, and `seeded: true`. Then set the frontend API/socket URLs and redeploy. Verify public products/categories/offers/settings, admin login, uploads, Socket.IO, and order processing against the live services. Do not test by submitting a real customer order.

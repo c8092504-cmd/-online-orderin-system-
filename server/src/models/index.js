@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
 
 const categorySchema = new Schema({name:{type:String,required:true,trim:true},slug:{type:String,required:true,unique:true},description:String,image:String,visible:{type:Boolean,default:true},sortOrder:{type:Number,default:0}},{timestamps:true});
-categorySchema.pre('validate',function(next){if(!this.slug&&this.name)this.slug=this.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');next();});
+categorySchema.pre('validate',function(){if(!this.slug&&this.name)this.slug=this.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');});
 const addonSchema = new Schema({name:String,price:{type:Number,default:0}});
 const productSchema = new Schema({name:{type:String,required:true,trim:true},description:String,category:{type:Schema.Types.ObjectId,ref:'Category',required:true},image:String,prices:{small:{type:Number,min:0},medium:{type:Number,required:true,min:0},large:{type:Number,min:0}},available:{type:Boolean,default:true},active:{type:Boolean,default:true},stockQuantity:{type:Number,default:null,min:0},sweetness:{type:[String],default:['0%','25%','50%','75%','100%']},ice:{type:[String],default:['No Ice','25%','50%','75%','100%']},addons:{type:[addonSchema],default:[]},featured:{type:Boolean,default:false}},{timestamps:true});
 const offerSchema = new Schema({name:{type:String,required:true},description:String,image:String,type:{type:String,enum:['percentage','fixed'],default:'percentage'},value:{type:Number,required:true,min:0},startsAt:Date,endsAt:Date,products:[{type:Schema.Types.ObjectId,ref:'Product'}],categories:[{type:Schema.Types.ObjectId,ref:'Category'}],active:{type:Boolean,default:true}},{timestamps:true});

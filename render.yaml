@@ -2,24 +2,26 @@ services:
   - type: web
     name: sip-tea-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: sip-tea-uploads
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: CLIENT_ORIGIN
         value: https://online-orderin-system11.vercel.app
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
       - key: MONGO_URI
         sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: sip-tea
       - key: JWT_SECRET
         sync: false
       - key: ADMIN_USERNAME

@@ -73,7 +73,7 @@ async function main() {
     const key = slug(name);
     await Category.findOneAndUpdate({ slug: key }, {
       $setOnInsert: { name, slug: key, description: `${name} drinks.`, visible: true, sortOrder: name === 'Matcha Series' ? 4 : 0 }
-    }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
   }
   const categories = new Map((await Category.find({ slug: { $in: [...new Set(rows.map(row => slug(row[1])))] } })).map(c => [c.name, c]));
   const docs = await Product.find({}).select('_id name').lean();
