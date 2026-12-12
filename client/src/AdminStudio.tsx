@@ -82,16 +82,43 @@ function AdminProfileAvatar({ name, username, avatar, size = 40 }: any) {
   );
 }
 
+const uploadedImageFileIds = new Map<string, string>();
+const imageReferenceFields: Record<string, string> = {
+  image: 'imageFileId',
+  avatar: 'avatarFileId',
+  logo: 'logoFileId',
+  heroImage: 'heroImageFileId',
+  storefrontImage: 'storefrontImageFileId',
+  adminLogo: 'adminLogoFileId',
+  favicon: 'faviconFileId',
+};
+
+const attachImageFileIds = (body: string) => {
+  try {
+    const data = JSON.parse(body);
+    for (const [urlField, fileIdField] of Object.entries(imageReferenceFields)) {
+      if (typeof data[urlField] !== 'string') continue;
+      const pendingFileId = uploadedImageFileIds.get(data[urlField]);
+      if (pendingFileId) data[fileIdField] = pendingFileId;
+      else if (!data[urlField]) data[fileIdField] = '';
+    }
+    return JSON.stringify(data);
+  } catch {
+    return body;
+  }
+};
+
 const adminRequest = async (endpoint: string, options: RequestInit = {}) => {
   const token = localStorage.getItem('sip-admin-token');
   const isForm = options.body instanceof FormData;
+  const body = typeof options.body === 'string' ? attachImageFileIds(options.body) : options.body;
   const headers: Record<string, string> = {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(!isForm ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers as Record<string, string>),
   };
 
-  const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}${endpoint}`, { ...options, body, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err: any = new Error(data.message || 'Request failed');
@@ -245,8 +272,14 @@ export default function AdminStudio({ settings: initialSettings, onRefresh, toas
     const fd = new FormData();
     fd.append('image', file);
     const res = await adminRequest('/admin/upload', { method: 'POST', body: fd });
+    if (res.fileId && res.url) uploadedImageFileIds.set(res.url, res.fileId);
     return res.url;
   };
+
+  const deleteImage = async (fileId: string) => adminRequest('/admin/upload', {
+    method: 'DELETE',
+    body: JSON.stringify({ fileId }),
+  });
 
   if (!token) {
     return (
@@ -822,6 +855,7 @@ export default function AdminStudio({ settings: initialSettings, onRefresh, toas
                   productModal={productModal}
                   setProductModal={setProductModal}
                   uploadImage={uploadImage}
+                  deleteImage={deleteImage}
                   onReload={loadAll}
                   setConfirmState={setConfirmState}
                 />
@@ -836,6 +870,7 @@ export default function AdminStudio({ settings: initialSettings, onRefresh, toas
                   categoryModal={categoryModal}
                   setCategoryModal={setCategoryModal}
                   uploadImage={uploadImage}
+                  deleteImage={deleteImage}
                   onReload={loadAll}
                   setConfirmState={setConfirmState}
                 />
@@ -854,6 +889,7 @@ export default function AdminStudio({ settings: initialSettings, onRefresh, toas
                   offerModal={offerModal}
                   setOfferModal={setOfferModal}
                   uploadImage={uploadImage}
+                  deleteImage={deleteImage}
                   onReload={loadAll}
                   setConfirmState={setConfirmState}
                 />
@@ -1848,6 +1884,7 @@ function ProductsSection({
   productModal,
   setProductModal,
   uploadImage,
+  deleteImage,
   onReload,
   setConfirmState,
 }: any) {
@@ -1897,6 +1934,7 @@ function ProductsSection({
     try {
       const d = productModal.data;
       let imageUrl = d.image || '';
+      const oldImageFileId = d.imageFileId;
       if (selectedFile) {
         imageUrl = await uploadImage(selectedFile);
       }
@@ -1920,6 +1958,10 @@ function ProductsSection({
       } else {
         await adminRequest('/admin/products', { method: 'POST', body: JSON.stringify(payload) });
         notify(`Added "${payload.name}" to menu.`);
+      }
+      if (productModal.mode === 'edit' && oldImageFileId && (selectedFile || !imageUrl)) {
+        try { await deleteImage(oldImageFileId); }
+        catch (err: any) { if (err.status !== 409) notify('Product saved, but the previous image could not be removed from ImageKit.', 'error'); }
       }
       setSelectedFile(null);
       setLocalPreview('');
@@ -2368,6 +2410,7 @@ function CategoriesSection({
   categoryModal,
   setCategoryModal,
   uploadImage,
+  deleteImage,
   onReload,
   setConfirmState,
 }: any) {
@@ -2383,6 +2426,7 @@ function CategoriesSection({
     try {
       const d = categoryModal.data;
       let imageUrl = d.image || '';
+      const oldImageFileId = d.imageFileId;
       if (file) imageUrl = await uploadImage(file);
       const payload = { name: d.name, description: d.description || '', image: imageUrl, visible: Boolean(d.visible) };
       if (categoryModal.mode === 'edit') {
@@ -2391,6 +2435,10 @@ function CategoriesSection({
       } else {
         await adminRequest('/admin/categories', { method: 'POST', body: JSON.stringify(payload) });
         notify(`Created category "${payload.name}".`);
+      }
+      if (categoryModal.mode === 'edit' && oldImageFileId && (file || !imageUrl)) {
+        try { await deleteImage(oldImageFileId); }
+        catch (err: any) { if (err.status !== 409) notify('Category saved, but the previous image could not be removed from ImageKit.', 'error'); }
       }
       setFile(null);
       setPreview('');
@@ -2548,6 +2596,7 @@ function CategoriesSection({
                 >
                   Upload Image
                 </button>
+                {(preview || categoryModal.data.image) && <button type="button" className="siptea-btn" onClick={() => { setFile(null); setPreview(''); setCategoryModal((p: any) => ({ ...p, data: { ...p.data, image: '' } })); if (fileRef.current) fileRef.current.value = ''; }} style={{ marginTop: 8, padding: '7px 12px', borderRadius: 9, background: 'rgba(225,29,72,0.12)', color: '#E11D48', fontSize: 12, fontWeight: 600 }}>Remove Image</button>}
               </div>
             </div>
             <div>
@@ -2602,6 +2651,7 @@ function OffersSection({
   offerModal,
   setOfferModal,
   uploadImage,
+  deleteImage,
   onReload,
   setConfirmState,
 }: any) {
@@ -2679,6 +2729,7 @@ function OffersSection({
     try {
       const d = offerModal.data;
       let imageUrl = d.image || '';
+      const oldImageFileId = d.imageFileId;
       if (file) imageUrl = await uploadImage(file);
       const startsAt = d.startsAt ? new Date(d.startsAt) : null;
       const endsAt = d.endsAt ? new Date(d.endsAt) : null;
@@ -2704,6 +2755,10 @@ function OffersSection({
       } else {
         await adminRequest('/admin/offers', { method: 'POST', body: JSON.stringify(payload) });
         notify(`Created offer "${payload.name}".`);
+      }
+      if (offerModal.mode === 'edit' && oldImageFileId && (file || !imageUrl)) {
+        try { await deleteImage(oldImageFileId); }
+        catch (err: any) { if (err.status !== 409) notify('Offer saved, but the previous image could not be removed from ImageKit.', 'error'); }
       }
       setFile(null);
       setPreview('');
@@ -2771,7 +2826,8 @@ function OffersSection({
             <label>Offer Name *<input required maxLength={120} value={offerModal.data.name} onChange={(e) => updateOffer({ name: e.target.value })} placeholder="e.g. Summer Sip" /></label>
             <label>Description<textarea rows={3} value={offerModal.data.description || ''} onChange={(e) => updateOffer({ description: e.target.value })} placeholder="Describe this offer" /></label>
             <label>Offer Image<input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(URL.createObjectURL(f)); } }} /></label>
-            {file && <div className="offer-admin-picked-file"><span>{file.name}</span><button type="button" onClick={() => { setFile(null); setPreview(''); if (fileRef.current) fileRef.current.value = ''; }}>Remove image</button></div>}
+            {file && <div className="offer-admin-picked-file"><span>{file.name}</span><button type="button" onClick={() => { setFile(null); setPreview(''); if (fileRef.current) fileRef.current.value = ''; }}>Cancel replacement</button></div>}
+            {!file && offerModal.data.image && <button type="button" className="offer-admin-cancel" onClick={() => updateOffer({ image: '' })}>Remove current image</button>}
             <div className="offer-admin-form-row"><label>Discount Type *<select value={offerModal.data.type} onChange={(e) => updateOffer({ type: e.target.value })}><option value="percentage">Percentage</option><option value="fixed">Fixed Amount</option></select></label><label>Discount Value *<span className="offer-admin-value-input"><input type="number" step="0.01" min="0.01" max={offerModal.data.type === 'percentage' ? 100 : undefined} required value={offerModal.data.value} onChange={(e) => updateOffer({ value: e.target.value })} />{offerModal.data.type === 'percentage' ? '%' : '$'}</span></label></div>
             <fieldset className="offer-admin-scope"><legend>Offer Applies To *</legend><label><input type="radio" name="offer-scope" checked={offerScope === 'all'} onChange={() => { setOfferScope('all'); setSelectedProductIds([]); }} /> All Products</label><label><input type="radio" name="offer-scope" checked={offerScope === 'selected'} onChange={() => { setOfferScope('selected'); if (!selectedProductIds.length) setSelectedProductIds([]); }} /> Selected Products</label>{offerScope === 'categories' && <label><input type="radio" name="offer-scope" checked readOnly /> Existing category scope <small>Current category targeting ({categoryNames(offerModal.data.categories).join(', ') || 'categories'}) will be preserved.</small></label>}</fieldset>
             {offerScope === 'selected' && idsOf(offerModal.data.categories).length > 0 && <small className="offer-admin-scope-note">Existing category targeting ({categoryNames(offerModal.data.categories).join(', ') || 'categories'}) will remain in effect along with the selected products.</small>}

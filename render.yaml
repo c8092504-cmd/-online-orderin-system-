@@ -14,14 +14,12 @@ services:
         value: https://online-orderin-system11.vercel.app
       - key: MONGO_URI
         sync: false
-      - key: CLOUDINARY_CLOUD_NAME
+      - key: IMAGEKIT_PUBLIC_KEY
         sync: false
-      - key: CLOUDINARY_API_KEY
+      - key: IMAGEKIT_PRIVATE_KEY
         sync: false
-      - key: CLOUDINARY_API_SECRET
+      - key: IMAGEKIT_URL_ENDPOINT
         sync: false
-      - key: CLOUDINARY_FOLDER
-        value: sip-tea
       - key: JWT_SECRET
         sync: false
       - key: ADMIN_USERNAME
