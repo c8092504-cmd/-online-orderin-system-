@@ -49,7 +49,7 @@ Set these in Render's private environment settings:
 - `CLIENT_ORIGIN` — the exact public frontend origin, without a path or trailing slash.
 - `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT` — enter the values from your ImageKit dashboard in Render's private environment settings.
 
-Render supplies `PORT`. Do not set `UPLOAD_DIR` for Render Free. Production admin uploads are sent to ImageKit; the ephemeral local upload directory is only a local-development fallback.
+These ImageKit values are intentionally not required by the Render Blueprint, so an account setup delay does not block the API deployment. Add them later in Render's private environment settings; until then, production image uploads return a clear configuration error while existing stored image URLs continue to be served. Render supplies `PORT`. Do not set `UPLOAD_DIR` for Render Free. The ephemeral local upload directory is only a local-development fallback.
 
 The existing Atlas project currently has a database user with broad `atlasAdmin` access. For an internet-facing application, use a separate least-privilege database user with `readWrite` on `sip_tea`; do not change or delete the existing user. Atlas Network Access must allow the Render service's outbound IP ranges. Obtain those ranges from the service's **Connect → Outbound** view and add only the required ranges; never use `0.0.0.0/0`.
 
